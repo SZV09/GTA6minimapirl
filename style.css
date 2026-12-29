@@ -61,10 +61,11 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round
 #foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #trip:empty { display: none; }
 #trip { flex: 1 0 100%; font-variant-numeric: tabular-nums; }
-#foot button { flex: 1; white-space: nowrap; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--soft); }
+#foot button { flex: 1 1 auto; min-width: max-content; white-space: nowrap; height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); color: var(--soft); }
 #foot button[aria-pressed=true] { background: var(--pink); border-color: var(--pink); color: var(--on); font-weight: 600; }
 #credit { margin: 0; padding-left: 4px; font-size: 11px; color: var(--soft); }
 #credit a { color: inherit; text-decoration: none; }
 @media (max-height: 500px) { #sheet { padding-top: 12px; gap: 6px; } #modes button { height: 40px; } #trip { flex: 1 0 auto; } #foot button { flex: 0 1 auto; } }
 @media (prefers-reduced-motion: reduce) { #flash { transition: none; } }
 #mini:has(#sheet:not([hidden])) .pin { visibility: hidden; }
+@media (max-width: 340px) { #foot { gap: 6px; } #foot button { padding: 0 6px; font-size: 15px; } }

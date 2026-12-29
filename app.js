@@ -40,6 +40,7 @@ let mode = store.get('mode', 'auto');
 let recents = store.get('recents', []);
 let lookPick = store.get('look', 'auto'); // auto | day | dusk | night
 let look = 'night';
+let houses3d = store.get('houses3d', true);
 
 /* ---------- geometria ---------- */
 const RAD = Math.PI / 180, EARTH = 6371008;
@@ -128,6 +129,7 @@ const map = new maplibregl.Map({
       layer('river', 'waterway', 'line', { 'line-width': wide(10, 0.6, 16, 6) }),
       { ...layer('path', 'transportation', 'line', { 'line-width': wide(14, 0.6, 18, 9) }, cls('path', 'track', 'pedestrian')), minzoom: 14 },
       layer('rail', 'transportation', 'line', { 'line-width': wide(11, 0.6, 18, 7) }, cls('rail', 'transit')),
+      { ...layer('house-flat', 'building', 'fill', { 'fill-opacity': 0.45 }, undefined, { visibility: 'none' }), minzoom: 14 },
       road('small-edge', SMALL, W_SMALL, 1.2),
       road('mid-edge', MID, W_MID, 1.14),
       road('big-edge', BIG, W_BIG, 1.1),
@@ -152,7 +154,7 @@ const map = new maplibregl.Map({
 const PAINT = {
   land: ['land'], green: ['green'], sand: ['sand'], park: ['park'], water: ['water'], river: ['water'], path: ['path'], rail: ['rail'],
   'small-edge': ['edge'], 'mid-edge': ['edge'], 'big-edge': ['edge'], small: ['small'], mid: ['mid'], big: ['big'],
-  house: ['house'], far: ['route'], 'far-through': ['route'], 'l-road': ['text', 'halo'], 'l-place': ['text', 'halo'],
+  house: ['house'], 'house-flat': ['house'], far: ['route'], 'far-through': ['route'], 'l-road': ['text', 'halo'], 'l-place': ['text', 'halo'],
 };
 /** A Nap magassága fokban az adott helyen (kb. 0,1° pontos). */
 function sunAltitude(date, [lng, lat]) {
@@ -180,11 +182,18 @@ function applyLook(force) {
   map.setLight({ anchor: 'map', color: '#ffffff', intensity: c.light, position: [1.3, 220, 35] });
   drawRoute(true);
 }
+/** Kikapcsolva csak lapos alaprajz marad, ez kíméli a telefont. */
+function applyHouses() {
+  if (!mapReady) return;
+  const show = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  for (const id of ['house', 'far-through', 'near-through']) show(id, houses3d);
+  show('house-flat', !houses3d);
+}
 setInterval(applyLook, 60000);
 map.touchPitch.disable();
 map.keyboard.disable();
 let mapReady = false;
-map.once('style.load', () => { mapReady = true; applyLook(true); });
+map.once('style.load', () => { mapReady = true; applyHouses(); applyLook(true); });
 map.on('error', e => {
   if (/tiles\.openfreemap/.test(e.error?.url || '') || e.sourceId === 'omt') say('A térkép nem töltődik be. Ellenőrizd az internetet.', 6000);
 });
@@ -233,6 +242,7 @@ function renderPanel() {
   $('demo').hidden = !route && !demo;
   $('demo').setAttribute('aria-pressed', !!demo);
   $('voice').setAttribute('aria-pressed', voiceOn);
+  $('houses').setAttribute('aria-pressed', houses3d);
   $('look').textContent = { auto: 'Szín: auto', day: 'Nappal', dusk: 'Alkony', night: 'Éjszaka' }[lookPick] || 'Szín: auto';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
 }
@@ -560,6 +570,7 @@ $('look').onclick = () => {
   const all = ['auto', 'day', 'dusk', 'night'];
   lookPick = all[(all.indexOf(lookPick) + 1) % 4]; store.set('look', lookPick); applyLook(true); renderPanel();
 };
+$('houses').onclick = () => { houses3d = !houses3d; store.set('houses3d', houses3d); applyHouses(); renderPanel(); };
 $('modes').onclick = e => {
   const m = e.target.dataset.mode;
   if (!m || m === mode) return;
