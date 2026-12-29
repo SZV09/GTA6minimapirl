@@ -11,7 +11,22 @@ const URLS = {
   osrm: 'https://router.project-osrm.org/route/v1/driving/',
 };
 const START = [19.0402, 47.4979]; // Budapest, amíg nincs GPS
-const PINK = '#ff7a8c';
+
+/* ---------- színvilágok: a valódi napálláshoz igazodnak ---------- */
+const LOOKS = {
+  day: {
+    land: '#f1cdbb', green: '#c3cba0', park: '#b2c495', sand: '#f8dfb4', water: '#4fb3b8', path: '#f8dccd', rail: '#cf9f97',
+    edge: '#dba898', small: '#fbe6da', mid: '#fff0e6', big: '#fffaf4', house: '#d98f86', route: '#e8364f', text: '#4a1f2c', halo: '#fff3ea', light: 0.32,
+  },
+  dusk: {
+    land: '#8a4a68', green: '#6f5a62', park: '#64595f', sand: '#b06a62', water: '#2f5f86', path: '#a4627a', rail: '#63324f',
+    edge: '#6b3555', small: '#b8708a', mid: '#cf8790', big: '#eaa595', house: '#c2606a', route: '#fff0b8', text: '#fff3ea', halo: '#5a2a48', light: 0.42,
+  },
+  night: {
+    land: '#2f2745', green: '#2b3a47', park: '#284146', sand: '#4d3f55', water: '#125a68', path: '#4a3f63', rail: '#221b34',
+    edge: '#231c37', small: '#51466c', mid: '#665783', big: '#85709b', house: '#5a4a86', route: '#ff7a8c', text: '#fbf4f7', halo: '#231c37', light: 0.3,
+  },
+};
 const $ = id => document.getElementById(id);
 
 /* ---------- mentett beállítások ---------- */
@@ -23,6 +38,8 @@ let miles = store.get('miles', false);
 let voiceOn = store.get('voice', true);
 let mode = store.get('mode', 'auto');
 let recents = store.get('recents', []);
+let lookPick = store.get('look', 'auto'); // auto | day | dusk | night
+let look = 'night';
 
 /* ---------- geometria ---------- */
 const RAD = Math.PI / 180, EARTH = 6371008;
@@ -78,19 +95,20 @@ const wide = (...stops) => ['interpolate', ['exponential', 1.7], ['zoom'], ...st
 const cls = (...c) => ['match', ['get', 'class'], c, true, false];
 const layer = (id, src, type, paint, filter, layout = {}) =>
   ({ id, type, source: 'omt', 'source-layer': src, paint, layout, ...(filter && { filter }) });
-const road = (id, classes, color, widths, extra = 0) =>
-  layer(id, 'transportation', 'line', { 'line-color': color, 'line-width': wide(...widths.map((w, i) => i % 2 ? w * (extra || 1) : w)) },
+const road = (id, classes, widths, extra = 1) => // a felhajtók keskenyebbek
+  layer(id, 'transportation', 'line', { 'line-width': wide(...widths.map((w, i) => i % 2 ? ['*', w * extra, ['case', ['==', ['get', 'ramp'], 1], 0.6, 1]] : w)) },
     cls(...classes), { 'line-cap': 'round', 'line-join': 'round' });
 const BIG = ['motorway', 'trunk', 'primary'], MID = ['secondary', 'tertiary'], SMALL = ['minor', 'service', 'busway'];
-const W_BIG = [8, 1.4, 12, 4, 16, 26, 18, 70], W_MID = [10, 0.8, 13, 3, 16, 17, 18, 48], W_SMALL = [12, 0.5, 14, 2, 16, 9, 18, 28];
+const W_BIG = [8, 1.4, 12, 4.5, 16, 34, 18, 96], W_MID = [10, 0.8, 13, 3.5, 16, 24, 18, 68], W_SMALL = [12, 0.5, 14, 2.2, 16, 13, 18, 40];
 const text = (id, src, field, size, filter, extra = {}) =>
-  layer(id, src, 'symbol', { 'text-color': '#fbf4f7', 'text-halo-color': '#2c243c', 'text-halo-width': 1.4 }, filter,
+  layer(id, src, 'symbol', { 'text-halo-width': 1.6 }, filter,
     { visibility: 'none', 'text-field': field, 'text-font': ['Noto Sans Regular'], 'text-size': size, ...extra });
 const NAME = ['coalesce', ['get', 'name:hu'], ['get', 'name']];
 const empty = { type: 'FeatureCollection', features: [] };
 const line = pts => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts } });
 
-const pinkWidth = ['interpolate', ['linear'], ['zoom'], 9, 5, 16, 11, 18, 18];
+const routeWidth = ['interpolate', ['linear'], ['zoom'], 9, 5, 16, 13, 18, 22];
+const routeLine = (id, source, paint = {}) => ({ id, type: 'line', source, layout: { 'line-join': 'round', 'line-cap': source === 'far' ? 'round' : 'butt' }, paint: { 'line-width': routeWidth, ...paint } });
 const map = new maplibregl.Map({
   container: 'map', center: START, zoom: 15.5, pitch: 58, attributionControl: false, interactive: true, maxPitch: 60, fadeDuration: 0,
   style: {
@@ -102,32 +120,71 @@ const map = new maplibregl.Map({
       near: { type: 'geojson', data: empty, lineMetrics: true },
     },
     layers: [
-      { id: 'land', type: 'background', paint: { 'background-color': '#43385a' } },
-      layer('green', 'landcover', 'fill', { 'fill-color': '#3f4a58' }, cls('grass', 'wood', 'wetland')),
-      layer('sand', 'landcover', 'fill', { 'fill-color': '#6a5668' }, cls('sand')),
-      layer('park', 'park', 'fill', { 'fill-color': '#3c4b58' }),
-      layer('water', 'water', 'fill', { 'fill-color': '#1f6c7a' }),
-      layer('river', 'waterway', 'line', { 'line-color': '#1f6c7a', 'line-width': wide(10, 0.6, 16, 6) }),
-      layer('building', 'building', 'fill', { 'fill-color': '#4f4368', 'fill-opacity': 0.75 }),
-      { ...layer('path', 'transportation', 'line', { 'line-color': '#665a7c', 'line-width': wide(14, 0.6, 18, 7) }, cls('path', 'track', 'pedestrian')), minzoom: 14 },
-      layer('rail', 'transportation', 'line', { 'line-color': '#352c48', 'line-width': wide(11, 0.6, 18, 7) }, cls('rail', 'transit')),
-      road('small-edge', SMALL, '#362d4a', W_SMALL, 1.35),
-      road('mid-edge', MID, '#362d4a', W_MID, 1.28),
-      road('big-edge', BIG, '#362d4a', W_BIG, 1.22),
-      road('small', SMALL, '#6b5e82', W_SMALL),
-      road('mid', MID, '#80708f', W_MID),
-      road('big', BIG, '#9a849c', W_BIG),
-      { id: 'far', type: 'line', source: 'far', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': PINK, 'line-width': pinkWidth } },
-      { id: 'near', type: 'line', source: 'near', layout: { 'line-join': 'round' }, paint: { 'line-color': PINK, 'line-width': pinkWidth } },
+      { id: 'land', type: 'background' },
+      layer('green', 'landcover', 'fill', {}, cls('grass', 'wood', 'wetland')),
+      layer('sand', 'landcover', 'fill', {}, cls('sand')),
+      layer('park', 'park', 'fill', {}),
+      layer('water', 'water', 'fill', {}),
+      layer('river', 'waterway', 'line', { 'line-width': wide(10, 0.6, 16, 6) }),
+      { ...layer('path', 'transportation', 'line', { 'line-width': wide(14, 0.6, 18, 9) }, cls('path', 'track', 'pedestrian')), minzoom: 14 },
+      layer('rail', 'transportation', 'line', { 'line-width': wide(11, 0.6, 18, 7) }, cls('rail', 'transit')),
+      road('small-edge', SMALL, W_SMALL, 1.2),
+      road('mid-edge', MID, W_MID, 1.14),
+      road('big-edge', BIG, W_BIG, 1.1),
+      road('small', SMALL, W_SMALL),
+      road('mid', MID, W_MID),
+      road('big', BIG, W_BIG),
+      routeLine('far', 'far'),
+      routeLine('near', 'near'),
+      { ...layer('house', 'building', 'fill-extrusion', {
+        // laposabb a valóságnál, hogy a házak ne takarják el az utat
+        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, ['*', 0.6, ['min', 90, ['coalesce', ['get', 'render_height'], 8]]]],
+        'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, ['*', 0.6, ['min', 90, ['coalesce', ['get', 'render_min_height'], 0]]]],
+        'fill-extrusion-opacity': 0.82, 'fill-extrusion-vertical-gradient': true,
+      }, ['!=', ['get', 'hide_3d'], true]), minzoom: 14 },
+      routeLine('far-through', 'far', { 'line-opacity': 0.4 }), // a házakon átderengő útvonal
+      routeLine('near-through', 'near', { 'line-opacity': 0.4 }),
       text('l-road', 'transportation_name', NAME, 13, undefined, { 'symbol-placement': 'line' }),
       text('l-place', 'place', NAME, ['match', ['get', 'class'], 'city', 22, 'town', 18, 14], cls('city', 'town', 'village', 'suburb')),
     ],
   },
 });
+const PAINT = {
+  land: ['land'], green: ['green'], sand: ['sand'], park: ['park'], water: ['water'], river: ['water'], path: ['path'], rail: ['rail'],
+  'small-edge': ['edge'], 'mid-edge': ['edge'], 'big-edge': ['edge'], small: ['small'], mid: ['mid'], big: ['big'],
+  house: ['house'], far: ['route'], 'far-through': ['route'], 'l-road': ['text', 'halo'], 'l-place': ['text', 'halo'],
+};
+/** A Nap magassága fokban az adott helyen (kb. 0,1° pontos). */
+function sunAltitude(date, [lng, lat]) {
+  const sin = a => Math.sin(a * RAD), cos = a => Math.cos(a * RAD);
+  const d = date / 864e5 - 10957.5, g = 357.529 + 0.98560028 * d;
+  const l = 280.459 + 0.98564736 * d + 1.915 * sin(g) + 0.02 * sin(2 * g), tilt = 23.439;
+  const ra = Math.atan2(cos(tilt) * sin(l), cos(l)) / RAD, dec = Math.asin(sin(tilt) * sin(l)) / RAD;
+  const hour = 280.46062 + 360.98564737 * d + lng - ra;
+  return Math.asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(hour)) / RAD;
+}
+function applyLook(force) {
+  const alt = sunAltitude(Date.now(), shown.p);
+  const next = LOOKS[lookPick] ? lookPick : alt > 6 ? 'day' : alt > -6 ? 'dusk' : 'night';
+  if (next === look && !force) return;
+  look = next;
+  document.documentElement.dataset.look = look;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
+  if (!mapReady) return;
+  const c = LOOKS[look];
+  for (const [id, [key, halo]] of Object.entries(PAINT)) {
+    const type = map.getLayer(id).type;
+    map.setPaintProperty(id, (type === 'symbol' ? 'text' : type) + '-color', c[key]);
+    if (halo) map.setPaintProperty(id, 'text-halo-color', c[halo]);
+  }
+  map.setLight({ anchor: 'map', color: '#ffffff', intensity: c.light, position: [1.3, 220, 35] });
+  drawRoute(true);
+}
+setInterval(applyLook, 60000);
 map.touchPitch.disable();
 map.keyboard.disable();
 let mapReady = false;
-map.once('style.load', () => { mapReady = true; drawRoute(true); });
+map.once('style.load', () => { mapReady = true; applyLook(true); });
 map.on('error', e => {
   if (/tiles\.openfreemap/.test(e.error?.url || '') || e.sourceId === 'omt') say('A térkép nem töltődik be. Ellenőrizd az internetet.', 6000);
 });
@@ -176,6 +233,7 @@ function renderPanel() {
   $('demo').hidden = !route && !demo;
   $('demo').setAttribute('aria-pressed', !!demo);
   $('voice').setAttribute('aria-pressed', voiceOn);
+  $('look').textContent = { auto: 'Szín: auto', day: 'Nappal', dusk: 'Alkony', night: 'Éjszaka' }[lookPick] || 'Szín: auto';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
 }
 function renderNumbers() {
@@ -308,8 +366,10 @@ function drawRoute(force) {
   nearFrom = shown.s;
   const len = Math.max(1, nearTo - shown.s);
   map.getSource('near').setData(line(sliceRoute(route, shown.s, nearTo)));
-  map.setPaintProperty('near', 'line-gradient', ['interpolate', ['linear'], ['line-progress'],
-    0, 'rgba(255,122,140,0)', Math.min(0.5, 45 / len), PINK, 1, PINK]);
+  const c = LOOKS[look].route;
+  for (const id of ['near', 'near-through']) {
+    map.setPaintProperty(id, 'line-gradient', ['interpolate', ['linear'], ['line-progress'], 0, c + '00', Math.min(0.5, 45 / len), c, 1, c]);
+  }
 }
 
 /* ---------- úticél ---------- */
@@ -419,7 +479,7 @@ function onFix(p, heading, speed, acc) {
     heading = !speed ? null : old && dist(old.p, p) > 4 ? bearing(old.p, p) : old?.heading ?? null;
   }
   fix = { p, heading: heading ?? old?.heading ?? 0, speed, acc, t: Date.now() };
-  if (!old && !demo) { shown.p = p; if ($('msg').textContent.includes('GPS')) say(''); }
+  if (!old && !demo) { shown.p = p; applyLook(); if ($('msg').textContent.includes('GPS')) say(''); }
   if (goal && (!route || !route.fromGps) && !demo) { if (!old) plan(); return; }
   if (!route) return;
 
@@ -496,6 +556,10 @@ $('demo').onclick = () => { if (demo) { stopDemo(); if (goal) plan(); } else sta
 /* ---------- gombok, nagy térkép ---------- */
 $('dist').onclick = () => { miles = !miles; store.set('miles', miles); renderPanel(); renderNumbers(); };
 $('voice').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); renderPanel(); if (voiceOn) speak('Hang bekapcsolva.'); else window.speechSynthesis?.cancel(); };
+$('look').onclick = () => {
+  const all = ['auto', 'day', 'dusk', 'night'];
+  lookPick = all[(all.indexOf(lookPick) + 1) % 4]; store.set('look', lookPick); applyLook(true); renderPanel();
+};
 $('modes').onclick = e => {
   const m = e.target.dataset.mode;
   if (!m || m === mode) return;

@@ -1,12 +1,15 @@
 :root {
   color-scheme: dark;
-  --bg: #17131a; --panel: #2c2433; --line: #54485e; --ink: #f8f1f4; --soft: #c0b3c1; --pink: #ff7a8c;
+  --bg: #15101f; --glow: #3a2a55; --land: #2f2745; --frame: #b9a3d8; --haze: #2f2745;
+  --panel: #2c2433; --line: #54485e; --ink: #f8f1f4; --soft: #c0b3c1; --sheet: #17131af5; --pink: #ff7a8c; --on: #2b0c1a; --link: #ff8c9b;
   --shape: 34px 34px 34px 8px; /* az app.js edge() is ezekkel a sarkokkal számol */
 }
+:root[data-look=dusk] { --bg: #3a1a38; --glow: #b4566a; --land: #8a4a68; --frame: #ffc9a8; --haze: #7a3d60; --pink: #fff0b8; --on: #4a1f2c; --link: #fff0b8; --panel: #54294b; --line: #8a4a68; --sheet: #33172ff5; --soft: #e3bfc6; }
+:root[data-look=day] { color-scheme: light; --bg: #e9ad99; --glow: #ffe3cf; --land: #f1cdbb; --frame: #ffffff; --haze: #f7dccd; --pink: #e8364f; --on: #ffffff; --link: #b01f38; --panel: #ffffff; --line: #dba898; --ink: #3a1722; --soft: #7d4a52; --sheet: #fff1e8f7; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-body { background: var(--bg); color: var(--ink); font: 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
+body { background: radial-gradient(120% 80% at 50% 0, var(--glow), var(--bg) 75%) var(--bg); color: var(--ink); font: 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
 button, input { font: inherit; color: inherit; }
 input { user-select: text; -webkit-user-select: text; }
 button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
@@ -19,26 +22,26 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round
   top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left));
 }
-#clip { position: absolute; inset: 0; border-radius: var(--shape); overflow: hidden; background: #43385a; }
-#clip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; border: 1.5px solid #ff7a8c88; box-shadow: inset 0 0 40px #17131a88; }
+#clip { position: absolute; inset: 0; border-radius: var(--shape); overflow: hidden; background: var(--land); box-shadow: 0 10px 40px #0005; }
+#clip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; border: 2px solid color-mix(in srgb, var(--frame) 70%, transparent); background: linear-gradient(color-mix(in srgb, var(--haze) 80%, transparent), transparent 24%); }
 #map { position: absolute; inset: 0; }
 #open { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 12px 20px; border-radius: 24px; background: var(--bg); opacity: 0; pointer-events: none; }
 #open:focus-visible { opacity: 1; }
-#dist { position: absolute; left: 10px; top: 8px; min-width: 44px; height: 48px; padding: 0 12px; font-size: 28px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000a; }
+#dist { position: absolute; left: 10px; top: 8px; min-width: 44px; height: 48px; padding: 0 12px; font-size: 28px; font-variant-numeric: tabular-nums; font-weight: 600; text-shadow: 0 0 6px var(--haze), 0 0 2px var(--haze); }
 #me, .pin { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
 #me { width: 40px; height: 40px; margin: -20px; filter: drop-shadow(0 2px 4px #0009); }
-#me svg { display: block; width: 100%; fill: #fff; stroke: none; }
-#me circle { fill: var(--pink); }
+#me svg { display: block; width: 100%; fill: #fff; stroke: #2a1a3a; stroke-width: 1; }
+#me circle { fill: #ff5f78; stroke: none; }
 .pin { width: 26px; height: 26px; margin: -13px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
-#north { background: #0e0b10; color: #fff; }
+#north { background: var(--frame); color: #2a1a3a; }
 #goal { width: 22px; height: 22px; margin: -11px; background: var(--pink); border: 2px solid #fff; }
-#msg { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100% - 40px)); margin: 0; padding: 10px 18px; border-radius: 20px; background: #17131ae6; text-align: center; pointer-events: none; }
+#msg { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100% - 40px)); margin: 0; padding: 10px 18px; border-radius: 20px; background: var(--sheet); text-align: center; pointer-events: none; }
 #msg:empty, #note:empty { display: none; }
-#flash { position: absolute; right: 24px; bottom: 8px; margin: 0; font-size: 11px; color: #ffffffcc; pointer-events: none; transition: opacity .6s; }
+#flash { position: absolute; right: 24px; bottom: 8px; margin: 0; font-size: 11px; color: var(--ink); pointer-events: none; transition: opacity .6s; }
 #flash.off { opacity: 0; }
 
 /* A kereső: csak koppintásra jelenik meg, a minimapen belül */
-#sheet { position: absolute; inset: 0; z-index: 2; border-radius: var(--shape); background: #17131af5; padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+#sheet { position: absolute; inset: 0; z-index: 2; border-radius: var(--shape); background: var(--sheet); padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 #search { display: flex; gap: 6px; }
 #search div { position: relative; flex: 1; }
 #q { width: 100%; height: 50px; padding: 0 48px 0 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); font-size: 18px; appearance: none; }
@@ -46,21 +49,22 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round
 #q::-webkit-search-cancel-button { display: none; }
 #clear { position: absolute; right: 3px; top: 3px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--soft); }
 #clear svg { width: 22px; }
-#close { height: 50px; padding: 0 10px; font-weight: 600; color: var(--pink); }
+#close { height: 50px; padding: 0 10px; font-weight: 600; color: var(--link); }
 #modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 #modes button { height: 44px; border-radius: 12px; color: var(--soft); }
 #modes button[aria-pressed=true] { background: var(--panel); color: var(--ink); font-weight: 600; }
 #note { margin: 0; color: var(--soft); }
 #list { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; overflow-y: auto; min-height: 60px; }
-#list button { width: 100%; min-height: 56px; padding: 8px 4px; text-align: left; border-bottom: 1px solid #3a3042; }
+#list button { width: 100%; min-height: 56px; padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--line); }
 #list b, #list span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #list span { color: var(--soft); font-size: 14px; }
-#foot { margin-top: auto; display: flex; align-items: center; gap: 8px; }
-#trip { flex: 1; font-variant-numeric: tabular-nums; }
-#foot button { height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--soft); }
-#foot button[aria-pressed=true] { background: var(--pink); border-color: var(--pink); color: #2b0c1a; font-weight: 600; }
+#foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#trip:empty { display: none; }
+#trip { flex: 1 0 100%; font-variant-numeric: tabular-nums; }
+#foot button { flex: 1; white-space: nowrap; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--soft); }
+#foot button[aria-pressed=true] { background: var(--pink); border-color: var(--pink); color: var(--on); font-weight: 600; }
 #credit { margin: 0; padding-left: 4px; font-size: 11px; color: var(--soft); }
 #credit a { color: inherit; text-decoration: none; }
-@media (max-height: 500px) { #sheet { padding-top: 12px; gap: 6px; } #modes button { height: 40px; } }
+@media (max-height: 500px) { #sheet { padding-top: 12px; gap: 6px; } #modes button { height: 40px; } #trip { flex: 1 0 auto; } #foot button { flex: 0 1 auto; } }
 @media (prefers-reduced-motion: reduce) { #flash { transition: none; } }
 #mini:has(#sheet:not([hidden])) .pin { visibility: hidden; }
