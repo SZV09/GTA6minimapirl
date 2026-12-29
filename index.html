@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flamingó navi</title>
+<meta name="description" content="Játékos minimap a valódi utakra: írd be az úticélt, és kövesd a rózsaszín vonalat.">
+<meta name="theme-color" content="#17131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flamingó">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="mini">
+  <div id="clip"><div id="map"></div></div>
+  <button id="open" type="button">Úticél megadása</button>
+  <button id="dist" type="button" aria-label="Távolság, koppintásra km és mérföld között vált" hidden></button>
+  <div id="north" class="pin" aria-hidden="true">É</div>
+  <div id="goal" class="pin" aria-hidden="true" hidden></div>
+  <div id="me" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2C15.5 8 19 11.5 19 15.5a7 7 0 0 1-14 0C5 11.5 8.5 8 12 2z"/><circle cx="12" cy="15.3" r="3"/></svg></div>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <p id="flash">© OpenStreetMap · OpenMapTiles · OpenFreeMap</p>
+
+  <section id="sheet" role="dialog" aria-label="Úticél" hidden>
+    <form id="search" role="search" autocomplete="off">
+      <div>
+        <input id="q" type="search" enterkeyhint="search" placeholder="Hová menjünk?" aria-label="Úticél" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button id="clear" type="button" aria-label="Úticél törlése" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <button id="close" type="button">Kész</button>
+    </form>
+    <div id="modes" role="group" aria-label="Közlekedési mód">
+      <button type="button" data-mode="auto">Autó</button>
+      <button type="button" data-mode="bicycle">Bringa</button>
+      <button type="button" data-mode="pedestrian">Gyalog</button>
+    </div>
+    <p id="note"></p>
+    <ul id="list" aria-label="Találatok"></ul>
+    <div id="foot">
+      <span id="trip"></span>
+      <button id="voice" type="button" aria-pressed="true">Hang</button>
+      <button id="demo" type="button" aria-pressed="false" hidden>Próba</button>
+    </div>
+    <p id="credit"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openmaptiles.org" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap közreműködők</a></p>
+  </section>
+</main>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
